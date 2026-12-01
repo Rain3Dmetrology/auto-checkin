@@ -39,6 +39,7 @@ from account_controls import list_frozen, unfreeze_accounts
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 TRAE_SIGNIN_PAUSE_FILE = os.path.join(HERE, "trae", ".signin-paused")
+QODER_SIGNIN_PAUSE_FILE = os.path.join(HERE, "qoder", ".signin-paused")
 LOG_DIR = os.path.join(HERE, "logs")
 HEALTH_FILE = os.path.join(LOG_DIR, "health.json")
 PYTHON = sys.executable or "pythonw.exe"
@@ -544,6 +545,13 @@ def task_trae(poll=None):
 
 
 def task_qoder(poll=None):
+    if os.path.isfile(QODER_SIGNIN_PAUSE_FILE):
+        reason = "Qoder CN signin disabled by local operator"
+        log("qoder: PAUSED: " + reason)
+        health = load_health()
+        update_health(health, "qoder", OUTCOME_PAUSED, reason)
+        save_health(health)
+        return 0, "PAUSED"
     script = os.path.join(HERE, "qoder", "qoder_checkin.py")
     if not os.path.isfile(script):
         log("qoder 跳过：qoder_checkin.py 不存在")
@@ -643,7 +651,7 @@ def main():
     for n in names:
         try:
             rc, detail = TASKS[n](poll)
-            if n == "trae" and detail == "PAUSED":
+            if detail == "PAUSED":
                 paused.append(n)
         except Exception as exc:
             # 调度层兜底：任何任务的意外异常只算它自己失败，绝不波及后续任务
