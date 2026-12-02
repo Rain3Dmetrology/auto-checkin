@@ -18,3 +18,4 @@ trae/.trae_device_ids.json
 *.pem
 *.key
 claims.jsonl
+qoder/.signin-paused
